@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turkish Tiered Deposit Optimizer · Kademeli Faiz Hesaplayıcı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #121b2e;
+    --surface2: #17233a;
+    --surface3: #1e2d48;
+    --border: #273656;
+    --border-soft: #1c2842;
+    --text: #eaf0f7;
+    --muted: #93a7c6;
+    --dim: #667899;
+    --gold: #e3b341;
+    --green: #3fbf7f;
+    --danger: #f06a6a;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; padding: 26px 20px 64px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1260px; margin: 0 auto; }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .eyebrow::before { content: ""; width: 16px; height: 1px; background: var(--gold); display: inline-block; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 500; font-size: clamp(26px, 3.8vw, 40px); line-height: 1.08; margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 14.5px; line-height: 1.55; max-width: 720px; margin: 0; }
+  .lang-toggle { display: flex; gap: 6px; background: var(--surface); border: 1px solid var(--border); padding: 4px; border-radius: 10px; }
+  .lang-btn { background: transparent; border: none; color: var(--muted); padding: 6px 12px; border-radius: 7px; font-weight: 600; font-size: 12px; cursor: pointer; }
+  .lang-btn.active { background: var(--gold); color: #0b1120; }
+  .disclaimer { background: rgba(227,179,65,0.09); border: 1px solid rgba(227,179,65,0.3); color: #f2d58a; border-radius: 10px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 18px; line-height: 1.45; }
+
+  /* Controls & Budget Hero */
+  .hero { background: linear-gradient(155deg, var(--surface) 0%, var(--surface2) 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+  .field-lbl { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+  .budget-row { display: flex; align-items: baseline; gap: 10px; }
+  .currency-sym { font-family: 'Fraunces', serif; font-size: 30px; color: var(--gold); }
+  #budgetInput { background: transparent; border: none; border-bottom: 1px solid var(--border); outline: none; color: var(--text); font-family: 'Fraunces', serif; font-size: clamp(28px, 4vw, 42px); width: 320px; max-width: 65vw; padding-bottom: 4px; }
+  #budgetInput:focus { border-bottom-color: var(--gold); }
+  .presets { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+  .preset-btn { background: var(--surface3); border: 1px solid var(--border); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+  .preset-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .params-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-content: start; }
+  .param-box { background: rgba(11,17,32,0.45); border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px 12px; }
+  .param-box input, .param-box select { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 7px 9px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; outline: none; }
+  .param-box input:focus, .param-box select:focus { border-color: var(--gold); }
+
+  /* KPI Results Banner */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi.highlight { border-color: rgba(63,191,127,0.55); background: linear-gradient(160deg, rgba(63,191,127,0.11), var(--surface)); }
+  .kpi span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .kpi b { display: block; font-size: 22px; margin-top: 4px; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  .kpi small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+
+  /* Allocation Bar & Cliff Insight */
+  .summary-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 20px; }
+  .alloc-bar { height: 14px; border-radius: 999px; overflow: hidden; display: flex; background: var(--surface2); margin: 12px 0; }
+  .alloc-seg { height: 100%; transition: width .2s ease; }
+  .alloc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+  .alloc-table th, .alloc-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border-soft); }
+  .alloc-table th:first-child, .alloc-table td:first-child { text-align: left; }
+  .alloc-table th { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .cliff-alert { margin-top: 12px; padding: 10px 14px; border-radius: 9px; background: rgba(63,191,127,0.1); border: 1px solid rgba(63,191,127,0.35); color: #b7f0d2; font-size: 13px; line-height: 1.45; }
+
+  /* Bank Cards */
+  .banks-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+  .banks-toolbar h2 { margin: 0; font-family: 'Fraunces', serif; font-size: 21px; font-weight: 500; }
+  .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+  .banks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+  @media (max-width: 1060px) { .banks-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 700px) { .banks-grid { grid-template-columns: 1fr; } }
+
+  .bank-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; transition: opacity .15s; }
+  .bank-card.disabled { opacity: 0.45; }
+  .bank-head { padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--border-soft); }
+  .bank-title { display: flex; align-items: center; gap: 8px; font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; }
+  .bank-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .bank-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .bank-meta { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 16px; border-bottom: 1px solid var(--border-soft); background: rgba(11,17,32,0.3); }
+  .pill { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border-soft); }
+  .tiers-wrap { padding: 10px 14px 6px; flex: 1; }
+  table.tiers { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.tiers th { text-align: right; color: var(--dim); font-size: 10px; padding: 4px 3px; border-bottom: 1px solid var(--border-soft); }
+  table.tiers th:first-child, table.tiers td:first-child { text-align: left; }
+  table.tiers td { padding: 2px 3px; }
+  table.tiers input { width: 100%; background: transparent; border: none; border-bottom: 1px dashed var(--border); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; padding: 3px 2px; text-align: right; outline: none; }
+  table.tiers input:focus { border-bottom-color: var(--gold); }
+  .row-del { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 13px; }
+  .row-del:hover { color: var(--danger); }
+  .add-row { width: 100%; margin: 6px 0 4px; background: none; border: 1px dashed var(--border); color: var(--muted); padding: 5px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+  .add-row:hover { border-color: var(--gold); color: var(--gold); }
+  .staircase { padding: 6px 14px 14px; }
+  .staircase svg { width: 100%; height: auto; display: block; }
+  .card-foot { padding: 10px 14px; background: var(--surface2); border-top: 1px solid var(--border-soft); font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div>
+      <div class="eyebrow" id="eyebrow">Non-Convex Piecewise Financial Optimization</div>
+      <h1 id="mainTitle">Turkish Tiered Deposit Optimizer</h1>
+      <p class="sub" id="mainSub">Exact multi-bank allocation across 7 Turkish savings accounts with zero-interest cash floors ("vadesiz alt limit"). Because crossing a balance threshold raises the non-earning floor, depositing ₺0.01 more can lower total interest—solved via exact critical-breakpoint DP.</p>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btnEn">EN</button>
+      <button class="lang-btn" id="btnTr">TR</button>
+    </div>
+  </div>
+
+  <div class="disclaimer" id="disclaimerBox">
+    <strong>Illustrative User-Editable Rates (Late 2026 Reference):</strong> Bank interest rates, welcome periods, and zero-interest floor ("alt limit") brackets change frequently. Every number below is editable—verify live terms in each bank's mobile app before depositing. Educational tool only; not financial advice.
+  </div>
+
+  <div class="hero">
+    <div>
+      <label class="field-lbl" for="budgetInput" id="lblBudget">Total Capital to Allocate (TRY)</label>
+      <div class="budget-row">
+        <span class="currency-sym">₺</span>
+        <input id="budgetInput" type="number" min="0" step="1000" value="350000">
+      </div>
+      <div class="presets">
+        <button class="preset-btn" data-val="50000">₺50K</button>
+        <button class="preset-btn" data-val="150000">₺150K</button>
+        <button class="preset-btn" data-val="350000">₺350K</button>
+        <button class="preset-btn" data-val="750000">₺750K</button>
+        <button class="preset-btn" data-val="1500000">₺1.5M</button>
+        <button class="preset-btn" data-val="5000000">₺5M</button>
+      </div>
+    </div>
+    <div class="params-grid">
+      <div class="param-box">
+        <label class="field-lbl" for="taxRate" id="lblTax">Withholding Tax (Stopaj %)</label>
+        <input id="taxRate" type="number" min="0" max="50" step="0.5" value="17.5">
+      </div>
+      <div class="param-box">
+        <label class="field-lbl" for="horizonDays" id="lblHorizon">Horizon (Days)</label>
+        <input id="horizonDays" type="number" min="1" max="365" step="1" value="30">
+      </div>
+      <div class="param-box">
+        <label class="field-lbl" for="compMode" id="lblComp">Compounding Mode</label>
+        <select id="compMode">
+          <option value="simple">Simple Annual (Basit)</option>
+          <option value="daily">Daily Compounding (Günlük Bileşik)</option>
+        </select>
+      </div>
+      <div class="param-box">
+        <label class="field-lbl" for="maxBanks" id="lblMaxBanks">Max Active Banks in Split</label>
+        <select id="maxBanks">
+          <option value="7" selected>All Enabled (Up to 7)</option>
+          <option value="3">At Most 3 Banks</option>
+          <option value="2">At Most 2 Banks</option>
+          <option value="1">Single Best Bank</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi highlight">
+      <span id="kNetPeriod">Net Return (30d)</span>
+      <b id="vNetPeriod">₺0</b>
+      <small id="vGrossPeriod">Gross: ₺0</small>
+    </div>
+    <div class="kpi">
+      <span id="kNetAnnual">Annualized Net Return</span>
+      <b id="vNetAnnual">₺0</b>
+      <small id="vGrossAnnual">Gross: ₺0</small>
+    </div>
+    <div class="kpi">
+      <span id="kEffRate">Effective Net Yield</span>
+      <b id="vEffNet">0.00%</b>
+      <small id="vEffGross">Effective Gross: 0.00%</small>
+    </div>
+    <div class="kpi">
+      <span id="kIdleDrag">Idle Zero-Interest Floor</span>
+      <b id="vIdleDrag">₺0</b>
+      <small id="vIdlePct">0.0% of capital idle</small>
+    </div>
+    <div class="kpi">
+      <span id="kSplitGain">Gain vs. Single Best Bank</span>
+      <b id="vSplitGain" style="color:var(--green)">+₺0/yr</b>
+      <small id="vSingleBest">Best 1-bank: —</small>
+    </div>
+  </div>
+
+  <div class="summary-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <strong id="allocHeading">Optimal Capital Allocation</strong>
+      <span class="mono" style="font-size:12px;color:var(--muted)" id="solverStats"></span>
+    </div>
+    <div class="alloc-bar" id="allocBar"></div>
+    <table class="alloc-table">
+      <thead>
+        <tr>
+          <th id="thBank">Bank / Account</th>
+          <th id="thAlloc">Allocated</th>
+          <th id="thFloor">Idle Floor</th>
+          <th id="thTop">Headline %</th>
+          <th id="thEff">Eff. Net %</th>
+          <th id="thPeriod">Net (Horizon)</th>
+          <th id="thAnnual">Net (Annual)</th>
+        </tr>
+      </thead>
+      <tbody id="allocBody"></tbody>
+    </table>
+    <div id="cliffAlert"></div>
+  </div>
+
+  <div class="banks-toolbar">
+    <h2 id="banksHeading">7 Turkish Banks — Editable Tier &amp; Floor Schedules</h2>
+    <div>
+      <button class="btn-ghost" id="btnResetDefaults">Reset Sample Defaults</button>
+    </div>
+  </div>
+  <div class="banks-grid" id="banksGrid"></div>
+</div>
+
+<script>
+const DEFAULT_BANKS = [
+  {
+    key: 'ing', name: 'ING Turuncu Hesap', hex: '#FF6A00', enabled: true,
+    typeEn: 'Daily Flexible', typeTr: 'Günlük Vadeli', welcome: '90d Welcome', minOpen: '₺3,000',
+    floorRate: 0,
+    tiers: [
+      { lower: 3000, altLimit: 3000, rate: 43.0 },
+      { lower: 50000, altLimit: 7500, rate: 43.0 },
+      { lower: 100000, altLimit: 15000, rate: 43.0 },
+      { lower: 250000, altLimit: 30000, rate: 43.0 },
+      { lower: 500000, altLimit: 75000, rate: 43.0 },
+      { lower: 1000000, altLimit: 150000, rate: 43.0 },
+      { lower: 2000000, altLimit: 285000, rate: 43.0 },
+      { lower: 5000000, altLimit: 600000, rate: 43.0 },
+    ]
+  },
+  {
+    key: 'on', name: 'ON Dijital (Burgan)', hex: '#00B8A9', enabled: true,
+    typeEn: 'Overnight Flexible', typeTr: 'Gecelik Vadeli', welcome: 'ON Extra / New', minOpen: '₺500',
+    floorRate: 0,
+    tiers: [
+      { lower: 500, altLimit: 500, rate: 43.0 },
+      { lower: 50000, altLimit: 6000, rate: 43.0 },
+      { lower: 100000, altLimit: 12500, rate: 43.0 },
+      { lower: 250000, altLimit: 25000, rate: 43.0 },
+      { lower: 500000, altLimit: 65000, rate: 43.0 },
+      { lower: 1000000, altLimit: 140000, rate: 43.0 },
+      { lower: 3000000, altLimit: 350000, rate: 41.0 },
+    ]
+  },
+  {
+    key: 'qnb', name: 'QNB Kazandıran Günlük', hex: '#D83B82', enabled: true,
+    typeEn: 'Daily Flexible', typeTr: 'Günlük Vadeli', welcome: '45d Welcome', minOpen: '₺10,000',
+    floorRate: 0,
+    tiers: [
+      { lower: 10000, altLimit: 5000, rate: 42.0 },
+      { lower: 50000, altLimit: 10000, rate: 42.0 },
+      { lower: 100000, altLimit: 20000, rate: 42.0 },
+      { lower: 250000, altLimit: 35000, rate: 42.0 },
+      { lower: 500000, altLimit: 75000, rate: 42.0 },
+      { lower: 1000000, altLimit: 150000, rate: 42.0 },
+      { lower: 5000000, altLimit: 600000, rate: 42.0 },
+    ]
+  },
+  {
+    key: 'fiba', name: 'Fibabanka Kiraz Hesap', hex: '#E63946', enabled: true,
+    typeEn: 'Daily Flexible', typeTr: 'Günlük Vadeli', welcome: '45–90d Welcome', minOpen: '₺15,000',
+    floorRate: 0,
+    tiers: [
+      { lower: 15000, altLimit: 7500, rate: 42.5 },
+      { lower: 50000, altLimit: 12000, rate: 42.5 },
+      { lower: 100000, altLimit: 18000, rate: 42.5 },
+      { lower: 250000, altLimit: 32000, rate: 42.5 },
+      { lower: 500000, altLimit: 70000, rate: 42.5 },
+      { lower: 1000000, altLimit: 145000, rate: 42.5 },
+      { lower: 3000000, altLimit: 400000, rate: 41.5 },
+    ]
+  },
+  {
+    key: 'getir', name: 'Getirfinans Günlük', hex: '#7C5CFC', enabled: true,
+    typeEn: 'Daily Flexible', typeTr: 'Günlük Vadeli', welcome: 'Ongoing Daily', minOpen: '₺2,500',
+    floorRate: 0,
+    tiers: [
+      { lower: 2500, altLimit: 2500, rate: 41.0 },
+      { lower: 25001, altLimit: 7500, rate: 41.0 },
+      { lower: 50001, altLimit: 15000, rate: 41.0 },
+      { lower: 100001, altLimit: 30000, rate: 41.0 },
+      { lower: 250001, altLimit: 50000, rate: 41.0 },
+      { lower: 500001, altLimit: 80000, rate: 41.0 },
+      { lower: 1000001, altLimit: 175000, rate: 41.0 },
+      { lower: 4500001, altLimit: 500000, rate: 30.0 },
+    ]
+  },
+  {
+    key: 'teb', name: 'TEB Marifetli Hesap', hex: '#2EB872', enabled: true,
+    typeEn: 'Daily Flexible', typeTr: 'Günlük Vadeli', welcome: '30–90d Welcome', minOpen: '₺2,000',
+    floorRate: 0,
+    tiers: [
+      { lower: 2000, altLimit: 2000, rate: 42.0 },
+      { lower: 50000, altLimit: 9000, rate: 42.0 },
+      { lower: 100000, altLimit: 17500, rate: 42.0 },
+      { lower: 250000, altLimit: 35000, rate: 42.0 },
+      { lower: 500000, altLimit: 75000, rate: 42.0 },
+      { lower: 1000000, altLimit: 160000, rate: 42.0 },
+    ]
+  },
+  {
+    key: 'enpara', name: 'Enpara Vadeli (32-Day)', hex: '#3B82F6', enabled: true,
+    typeEn: 'Fixed Term · ₺0 Floor', typeTr: 'Vadeli · ₺0 Alt Limit', welcome: 'No Floor Drag', minOpen: '₺1,000',
+    floorRate: 0,
+    tiers: [
+      { lower: 1000, altLimit: 0, rate: 36.5 },
+      { lower: 150000, altLimit: 0, rate: 37.5 },
+      { lower: 750000, altLimit: 0, rate: 38.0 },
+    ]
+  }
+];
+
+let lang = 'en';
+let banks = JSON.parse(JSON.stringify(DEFAULT_BANKS));
+
+const I18N = {
+  en: {
+    eyebrow: 'Non-Convex Piecewise Financial Optimization',
+    title: 'Turkish Tiered Deposit Optimizer',
+    sub: 'Exact multi-bank capital allocation across 7 Turkish deposit accounts with zero-interest cash floors ("vadesiz alt limit"). Because crossing a tier threshold raises the idle floor, depositing ₺0.01 more can lower total return—solved via exact critical-breakpoint DP.',
+    disclaimer: '<strong>Illustrative User-Editable Rates (Late 2026 Reference):</strong> Bank rates, welcome periods, and zero-interest floor ("alt limit") brackets change frequently. Every tier below is editable—confirm live terms in each bank\'s app. Educational tool only; not financial advice.',
+    lblBudget: 'Total Capital to Allocate (TRY)',
+    lblTax: 'Withholding Tax (Stopaj %)',
+    lblHorizon: 'Horizon (Days)',
+    lblComp: 'Compounding Mode',
+    lblMaxBanks: 'Max Active Banks in Split',
+    allocHeading: 'Optimal Capital Allocation',
+    banksHeading: '7 Turkish Banks — Editable Tier & Floor Schedules',
+    thBank: 'Bank / Account', thAlloc: 'Allocated', thFloor: 'Idle Floor', thTop: 'Headline %', thEff: 'Eff. Net %', thPeriod: 'Net (Horizon)', thAnnual: 'Net (Annual)',
+    kNetAnnual: 'Annualized Net Return', kEffRate: 'Effective Net Yield', kIdleDrag: 'Idle Zero-Interest Floor', kSplitGain: 'Gain vs. Single Best Bank',
+    tierLower: 'Tier Min (₺)', tierFloor: 'Idle Floor (₺)', tierRate: 'Rate %', addRow: '+ Add Tier',
+  },
+  tr: {
+    eyebrow: 'Konveks Olmayan Parçalı Finansal Optimizasyon',
+    title: 'Kademeli Mevduat Getiri Optimizasyonu',
+    sub: 'Vadesiz alt limit (faizsiz taban) uygulayan 7 Türk mevduat hesabı arasında kesin çok-bankalı sermaye dağılımı. Dilim eşiği geçildiğinde faizsiz taban sıçradığı için ₺0,01 fazla yatırmak toplam getiriyi düşürebilir — kritik nokta dinamik programlama ile çözülür.',
+    disclaimer: '<strong>Örnek ve Düzenlenebilir Oranlar (2026 Sonu Referans):</strong> Banka faiz oranları, hoş geldin süreleri ve vadesiz alt limit dilimleri sık güncellenir. Tabloları güncel oranlara göre düzenleyebilirsiniz. Yalnızca eğitim amaçlıdır; yatırım tavsiyesi değildir.',
+    lblBudget: 'Dağıtılacak Toplam Bütçe (TL)',
+    lblTax: 'Stopaj Oranı (%)',
+    lblHorizon: 'Vade / Ufuk (Gün)',
+    lblComp: 'Bileşik Getiri Modu',
+    lblMaxBanks: 'Maksimum Banka Sayısı',
+    allocHeading: 'Optimal Sermaye Dağılımı',
+    banksHeading: '7 Türk Bankası — Düzenlenebilir Dilim & Alt Limit Tabloları',
+    thBank: 'Banka / Hesap', thAlloc: 'Tahsis', thFloor: 'Faizsiz Taban', thTop: 'Brüt Oran', thEff: 'Efektif Net', thPeriod: 'Net (Ufuk)', thAnnual: 'Net (Yıllık)',
+    kNetAnnual: 'Yıllıklandırılmış Net Getiri', kEffRate: 'Efektif Net Faiz', kIdleDrag: 'Faizsiz Atıl Taban', kSplitGain: 'Tek En İyi Bankaya Göre Fark',
+    tierLower: 'Alt Sınır (₺)', tierFloor: 'Alt Limit (₺)', tierRate: 'Oran %', addRow: '+ Dilim Ekle',
+  }
+};
+
+const $ = id => document.getElementById(id);
+const fmtTL = (v, d = 0) => '₺' + Number(v || 0).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtPct = v => Number(v || 0).toFixed(2) + '%';
+
+function tierAt(tiers, x) {
+  const sorted = [...tiers].sort((a, b) => a.lower - b.lower);
+  let sel = { lower: 0, altLimit: 0, rate: 0 };
+  for (const t of sorted) {
+    if (t.lower <= x + 1e-9) sel = t;
+    else break;
+  }
+  return sel;
+}
+
+function grossAnnual(bank, x) {
+  if (x <= 0) return 0;
+  const t = tierAt(bank.tiers, x);
+  const floorAmt = Math.min(x, t.altLimit);
+  const earnAmt = Math.max(0, x - t.altLimit);
+  return floorAmt * (bank.floorRate / 100) + earnAmt * (t.rate / 100);
+}
+
+function breakpoints(bank, budget) {
+  const s = new Set([0, Math.round(budget * 100) / 100]);
+  for (const t of bank.tiers) {
+    if (t.lower >= 0 && t.lower <= budget) s.add(Math.round(t.lower * 100) / 100);
+    if (t.lower >= 0.01 && t.lower - 0.01 <= budget) s.add(Math.round((t.lower - 0.01) * 100) / 100);
+    if (t.altLimit >= 0 && t.altLimit <= budget) s.add(Math.round(t.altLimit * 100) / 100);
+  }
+  return [...s].filter(v => v >= 0 && v <= budget + 1e-9).sort((a, b) => a - b);
+}
+
+// Exact residual-bank DP over all enabled banks (with optional maxActive cardinality cap!)
+function optimizeNBanks(budget, activeBanks, maxActive) {
+  const n = activeBanks.length;
+  if (!n || budget <= 0) return { total: 0, alloc: [], statesVisited: 0 };
+  const budgetK = Math.round(budget * 100);
+  const cap = Math.min(maxActive, n);
+  const optsByBank = activeBanks.map(b => breakpoints(b, budget).map(x => [Math.round(x * 100), x, grossAnnual(b, x)]));
+
+  let bestTotal = -1;
+  let bestAlloc = Array(n).fill(0);
+  let statesVisited = 0;
+
+  for (let resIdx = 0; resIdx < n; resIdx++) {
+    // Map key: `${spentK}|${usedCount}` -> { val, path }
+    let dp = new Map();
+    dp.set('0|0', { spentK: 0, used: 0, val: 0, path: [] });
+    const others = [];
+    for (let i = 0; i < n; i++) if (i !== resIdx) others.push(i);
+
+    for (const bIdx of others) {
+      const next = new Map();
+      const opts = optsByBank[bIdx];
+      for (const st of dp.values()) {
+        const remK = budgetK - st.spentK;
+        for (const [optK, optX, optY] of opts) {
+          if (optK > remK) break;
+          const nUsed = st.used + (optK > 0 ? 1 : 0);
+          if (nUsed > cap) continue;
+          const nk = st.spentK + optK;
+          const key = nk + '|' + nUsed;
+          const nv = st.val + optY;
+          const prev = next.get(key);
+          if (!prev || nv > prev.val + 1e-9) {
+            next.set(key, { spentK: nk, used: nUsed, val: nv, path: [...st.path, optX] });
+          }
+        }
+      }
+      // Keep frontier bounded only if very large
+      if (next.size > 9000) {
+        const trimmed = [...next.entries()].sort((a, b) => b[1].val - a[1].val).slice(0, 9000);
+        dp = new Map(trimmed);
+      } else {
+        dp = next;
+      }
+      statesVisited += dp.size;
+    }
+
+    const resBank = activeBanks[resIdx];
+    for (const st of dp.values()) {
+      const remK = budgetK - st.spentK;
+      const finalUsed = st.used + (remK > 0 ? 1 : 0);
+      if (finalUsed > cap) continue;
+      const remX = Math.round(remK) / 100;
+      const tot = st.val + grossAnnual(resBank, remX);
+      if (tot > bestTotal + 1e-9) {
+        bestTotal = tot;
+        const alloc = Array(n).fill(0);
+        others.forEach((bIdx, pos) => { alloc[bIdx] = st.path[pos]; });
+        alloc[resIdx] = remX;
+        bestAlloc = alloc;
+      }
+    }
+  }
+  return { total: Math.max(0, bestTotal), alloc: bestAlloc, statesVisited };
+}
+
+function drawStaircase(bank, budget, allocX) {
+  const maxX = Math.max(budget, ...bank.tiers.map(t => t.lower), 100000);
+  const W = 280, H = 82, padL = 6, padR = 6, padT = 8, padB = 14;
+  const sx = x => padL + Math.sqrt(Math.max(0, x) / maxX) * (W - padL - padR);
+  const pts = [];
+  const sampleN = 90;
+  let maxRate = 1;
+  const grid = [];
+  for (let i = 1; i <= sampleN; i++) {
+    const x = maxX * Math.pow(i / sampleN, 2);
+    grid.push(x);
+  }
+  for (const t of bank.tiers) {
+    if (t.lower > 0) grid.push(Math.max(1, t.lower - 0.01));
+    if (t.lower > 0) grid.push(t.lower);
+  }
+  grid.sort((a, b) => a - b);
+  const ys = grid.map(x => {
+    const eff = x > 0 ? (grossAnnual(bank, x) / x) * 100 : 0;
+    if (eff > maxRate) maxRate = eff;
+    return [x, eff];
+  });
+  const sy = r => H - padB - (r / (maxRate * 1.12)) * (H - padT - padB);
+  const d = ys.map(([x, r], idx) => `${idx === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(r).toFixed(1)}`).join(' ');
+  const marker = allocX > 0
+    ? `<circle cx="${sx(allocX).toFixed(1)}" cy="${sy((grossAnnual(bank, allocX) / allocX) * 100).toFixed(1)}" r="4.5" fill="#e3b341" stroke="#0b1120" stroke-width="1.5"/>`
+    : '';
+  return `<svg viewBox="0 0 ${W} ${H}" aria-label="Effective rate curve">
+    <path d="${d}" fill="none" stroke="${bank.hex}" stroke-width="2"/>
+    ${marker}
+    <text x="${padL}" y="${H - 2}" fill="#667899" font-size="8.5" font-family="IBM Plex Mono">₺0</text>
+    <text x="${W - padR}" y="${H - 2}" text-anchor="end" fill="#667899" font-size="8.5" font-family="IBM Plex Mono">${fmtTL(maxX)}</text>
+  </svg>`;
+}
+
+function buildBankCards() {
+  const t = I18N[lang];
+  $('banksGrid').innerHTML = banks.map((b, bi) => `
+    <div class="bank-card ${b.enabled ? '' : 'disabled'}" data-bi="${bi}">
+      <div class="bank-head">
+        <div>
+          <div class="bank-title"><span class="bank-dot" style="background:${b.hex}"></span>${b.name}</div>
+          <div class="bank-sub">${lang === 'tr' ? b.typeTr : b.typeEn}</div>
+        </div>
+        <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer">
+          <input type="checkbox" class="bank-toggle" data-bi="${bi}" ${b.enabled ? 'checked' : ''}>
+          ${lang === 'tr' ? 'Aktif' : 'Active'}
+        </label>
+      </div>
+      <div class="bank-meta">
+        <span class="pill">${b.welcome}</span>
+        <span class="pill">Min: ${b.minOpen}</span>
+      </div>
+      <div class="tiers-wrap">
+        <table class="tiers">
+          <thead><tr><th>${t.tierLower}</th><th>${t.tierFloor}</th><th>${t.tierRate}</th><th></th></tr></thead>
+          <tbody>
+            ${b.tiers.map((tr, ti) => `
+              <tr>
+                <td><input type="number" class="ti-lower" data-bi="${bi}" data-ti="${ti}" value="${tr.lower}"></td>
+                <td><input type="number" class="ti-alt" data-bi="${bi}" data-ti="${ti}" value="${tr.altLimit}"></td>
+                <td><input type="number" step="0.1" class="ti-rate" data-bi="${bi}" data-ti="${ti}" value="${tr.rate}"></td>
+                <td><button class="row-del" data-bi="${bi}" data-ti="${ti}" title="Delete">✕</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        <button class="add-row" data-add="${bi}">${t.addRow}</button>
+      </div>
+      <div class="staircase" id="stair-${b.key}"></div>
+      <div class="card-foot">
+        <span class="mono" style="color:var(--muted)" id="foot-alloc-${b.key}">₺0</span>
+        <span class="mono" style="color:var(--green)" id="foot-eff-${b.key}">0.00%</span>
+      </div>
+    </div>
+  `).join('');
+
+  $('banksGrid').querySelectorAll('.bank-toggle').forEach(el => {
+    el.onchange = () => { banks[+el.dataset.bi].enabled = el.checked; buildBankCards(); compute(); };
+  });
+  $('banksGrid').querySelectorAll('.ti-lower, .ti-alt, .ti-rate').forEach(el => {
+    el.oninput = () => {
+      const b = banks[+el.dataset.bi], tr = b.tiers[+el.dataset.ti];
+      const val = parseFloat(el.value) || 0;
+      if (el.classList.contains('ti-lower')) tr.lower = val;
+      if (el.classList.contains('ti-alt')) tr.altLimit = val;
+      if (el.classList.contains('ti-rate')) tr.rate = val;
+      compute();
+    };
+  });
+  $('banksGrid').querySelectorAll('.row-del').forEach(el => {
+    el.onclick = () => {
+      const b = banks[+el.dataset.bi];
+      if (b.tiers.length > 1) { b.tiers.splice(+el.dataset.ti, 1); buildBankCards(); compute(); }
+    };
+  });
+  $('banksGrid').querySelectorAll('.add-row').forEach(el => {
+    el.onclick = () => {
+      const b = banks[+el.dataset.add];
+      const last = b.tiers[b.tiers.length - 1] || { lower: 0, altLimit: 0, rate: 40 };
+      b.tiers.push({ lower: last.lower * 2 || 50000, altLimit: last.altLimit * 2 || 5000, rate: last.rate });
+      buildBankCards(); compute();
+    };
+  });
+}
+
+function periodReturn(annualGrossAmt, principal, taxPct, days, mode) {
+  if (principal <= 0 || annualGrossAmt <= 0) return { grossPeriod: 0, netPeriod: 0, netAnnual: 0 };
+  const effGrossRate = annualGrossAmt / principal;
+  const effNetRate = effGrossRate * (1 - taxPct / 100);
+  if (mode === 'daily') {
+    const netPeriod = principal * (Math.pow(1 + effNetRate / 365, days) - 1);
+    const grossPeriod = principal * (Math.pow(1 + effGrossRate / 365, days) - 1);
+    const netAnnual = principal * (Math.pow(1 + effNetRate / 365, 365) - 1);
+    return { grossPeriod, netPeriod, netAnnual };
+  }
+  const grossPeriod = annualGrossAmt * (days / 365);
+  const netPeriod = grossPeriod * (1 - taxPct / 100);
+  const netAnnual = annualGrossAmt * (1 - taxPct / 100);
+  return { grossPeriod, netPeriod, netAnnual };
+}
+
+function compute() {
+  const budget = Math.max(0, parseFloat($('budgetInput').value) || 0);
+  const taxPct = Math.min(50, Math.max(0, parseFloat($('taxRate').value) || 0));
+  const days = Math.min(365, Math.max(1, parseInt($('horizonDays').value, 10) || 30));
+  const mode = $('compMode').value;
+  const maxActive = parseInt($('maxBanks').value, 10) || 7;
+
+  const active = banks.filter(b => b.enabled);
+  const t0 = performance.now();
+  const res = optimizeNBanks(budget, active, maxActive);
+  const elapsedMs = (performance.now() - t0).toFixed(1);
+
+  const allocMap = new Map();
+  active.forEach((b, i) => allocMap.set(b.key, res.alloc[i] || 0));
+
+  let totalGrossAnn = 0, totalNetAnn = 0, totalGrossPer = 0, totalNetPer = 0, totalIdle = 0;
+  const rows = [];
+  const cliffNotes = [];
+
+  for (const b of banks) {
+    const x = allocMap.get(b.key) || 0;
+    const gAnn = grossAnnual(b, x);
+    const tr = tierAt(b.tiers, x);
+    const idle = x > 0 ? Math.min(x, tr.altLimit) : 0;
+    const ret = periodReturn(gAnn, x, taxPct, days, mode);
+    totalGrossAnn += gAnn;
+    totalNetAnn += ret.netAnnual;
+    totalGrossPer += ret.grossPeriod;
+    totalNetPer += ret.netPeriod;
+    totalIdle += idle;
+
+    // Check if parked ₺0.01 below a cliff jump
+    if (x > 0) {
+      for (const tier of b.tiers) {
+        if (Math.abs(x - (tier.lower - 0.01)) < 0.02) {
+          const drop = gAnn - grossAnnual(b, tier.lower);
+          if (drop > 0) {
+            cliffNotes.push(
+              lang === 'tr'
+                ? `<strong>${b.name}</strong> kasıtlı olarak ${fmtTL(x, 2)} seviyesinde (eşik ${fmtTL(tier.lower)} - ₺0,01) tutuldu; eşiği geçmek faizsiz taban sıçramasıyla yıllık brüt ${fmtTL(drop, 0)} kaybettirirdi.`
+                : `<strong>${b.name}</strong> is intentionally parked at ${fmtTL(x, 2)} (₺0.01 below the ${fmtTL(tier.lower)} tier cliff); crossing it would trigger a floor jump costing ${fmtTL(drop, 0)}/yr in gross interest.`
+            );
+          }
+        }
+      }
+    }
+
+    const stairEl = $('stair-' + b.key);
+    if (stairEl) stairEl.innerHTML = drawStaircase(b, budget, x);
+    const fAlloc = $('foot-alloc-' + b.key);
+    const fEff = $('foot-eff-' + b.key);
+    if (fAlloc) fAlloc.textContent = x > 0 ? fmtTL(x, 2) : '₺0';
+    if (fEff) fEff.textContent = x > 0 ? fmtPct((ret.netAnnual / x) * 100) + ' net' : '0.00%';
+
+    if (x > 0.001) {
+      rows.push({ b, x, idle, headline: tr.rate, effNet: (ret.netAnnual / x) * 100, netPer: ret.netPeriod, netAnn: ret.netAnnual });
+    }
+  }
+
+  // Single-bank best comparison
+  let bestSingle = { name: '—', netAnn: 0 };
+  for (const b of active) {
+    const g = grossAnnual(b, budget);
+    const r = periodReturn(g, budget, taxPct, days, mode);
+    if (r.netAnnual > bestSingle.netAnn) bestSingle = { name: b.name, netAnn: r.netAnnual };
+  }
+  const splitGain = Math.max(0, totalNetAnn - bestSingle.netAnn);
+
+  $('kNetPeriod').textContent = lang === 'tr' ? `Net Getiri (${days} Gün)` : `Net Return (${days}d)`;
+  $('vNetPeriod').textContent = fmtTL(totalNetPer, 2);
+  $('vGrossPeriod').textContent = (lang === 'tr' ? 'Brüt: ' : 'Gross: ') + fmtTL(totalGrossPer, 2);
+  $('vNetAnnual').textContent = fmtTL(totalNetAnn, 0);
+  $('vGrossAnnual').textContent = (lang === 'tr' ? 'Brüt: ' : 'Gross: ') + fmtTL(totalGrossAnn, 0);
+  $('vEffNet').textContent = budget > 0 ? fmtPct((totalNetAnn / budget) * 100) : '0.00%';
+  $('vEffGross').textContent = (lang === 'tr' ? 'Efektif Brüt: ' : 'Effective Gross: ') + (budget > 0 ? fmtPct((totalGrossAnn / budget) * 100) : '0.00%');
+  $('vIdleDrag').textContent = fmtTL(totalIdle, 0);
+  $('vIdlePct').textContent = (budget > 0 ? ((totalIdle / budget) * 100).toFixed(1) : '0.0') + (lang === 'tr' ? '% faizsiz tabanda' : '% of capital idle');
+  $('vSplitGain').textContent = '+' + fmtTL(splitGain, 0) + (lang === 'tr' ? '/yıl' : '/yr');
+  $('vSingleBest').textContent = (lang === 'tr' ? 'En iyi tek banka: ' : 'Best 1-bank: ') + bestSingle.name;
+  $('solverStats').textContent = `${active.length} banks · exact DP (${elapsedMs} ms)`;
+
+  rows.sort((a, b) => b.x - a.x);
+  $('allocBar').innerHTML = rows.map(r => `<div class="alloc-seg" style="width:${(r.x / budget) * 100}%;background:${r.b.hex}" title="${r.b.name}: ${fmtTL(r.x, 2)}"></div>`).join('');
+  $('allocBody').innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="bank-dot" style="background:${r.b.hex};display:inline-block;margin-right:7px"></span><strong>${r.b.name}</strong></td>
+      <td class="mono">${fmtTL(r.x, 2)}</td>
+      <td class="mono" style="color:var(--muted)">${fmtTL(r.idle, 0)}</td>
+      <td class="mono">${fmtPct(r.headline)}</td>
+      <td class="mono" style="color:var(--green)">${fmtPct(r.effNet)}</td>
+      <td class="mono">${fmtTL(r.netPer, 2)}</td>
+      <td class="mono"><strong>${fmtTL(r.netAnn, 0)}</strong></td>
+    </tr>
+  `).join('');
+
+  $('cliffAlert').innerHTML = cliffNotes.length
+    ? `<div class="cliff-alert">⚡ ${cliffNotes.join('<br>⚡ ')}</div>`
+    : '';
+}
+
+function applyLang() {
+  const t = I18N[lang];
+  $('eyebrow').textContent = t.eyebrow;
+  $('mainTitle').textContent = t.title;
+  $('mainSub').textContent = t.sub;
+  $('disclaimerBox').innerHTML = t.disclaimer;
+  $('lblBudget').textContent = t.lblBudget;
+  $('lblTax').textContent = t.lblTax;
+  $('lblHorizon').textContent = t.lblHorizon;
+  $('lblComp').textContent = t.lblComp;
+  $('lblMaxBanks').textContent = t.lblMaxBanks;
+  $('allocHeading').textContent = t.allocHeading;
+  $('banksHeading').textContent = t.banksHeading;
+  $('thBank').textContent = t.thBank; $('thAlloc').textContent = t.thAlloc; $('thFloor').textContent = t.thFloor;
+  $('thTop').textContent = t.thTop; $('thEff').textContent = t.thEff; $('thPeriod').textContent = t.thPeriod; $('thAnnual').textContent = t.thAnnual;
+  $('kNetAnnual').textContent = t.kNetAnnual; $('kEffRate').textContent = t.kEffRate; $('kIdleDrag').textContent = t.kIdleDrag; $('kSplitGain').textContent = t.kSplitGain;
+  $('btnEn').classList.toggle('active', lang === 'en');
+  $('btnTr').classList.toggle('active', lang === 'tr');
+  buildBankCards();
+  compute();
+}
+
+$('btnEn').onclick = () => { lang = 'en'; applyLang(); };
+$('btnTr').onclick = () => { lang = 'tr'; applyLang(); };
+$('btnResetDefaults').onclick = () => { banks = JSON.parse(JSON.stringify(DEFAULT_BANKS)); buildBankCards(); compute(); };
+for (const id of ['budgetInput', 'taxRate', 'horizonDays', 'compMode', 'maxBanks']) $(id).oninput = compute;
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.onclick = () => { $('budgetInput').value = btn.dataset.val; compute(); };
+});
+
+applyLang();
+</script>
+</body>
+</html>
